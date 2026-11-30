@@ -1,3 +1,9 @@
+databases:
+  - name: laine-fabiola-db
+    plan: free
+    databaseName: confeitaria
+    user: confeitaria_user
+
 services:
   - type: web
     name: laine-fabiola-bolos
@@ -12,3 +18,7 @@ services:
         value: 24.0.0
       - key: JWT_SECRET
         generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: laine-fabiola-db
+          property: connectionString
