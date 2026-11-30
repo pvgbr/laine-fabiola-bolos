@@ -19,8 +19,9 @@ import {
   LogOut,
   X,
   Sparkles,
+  Database,
 } from 'lucide-react';
-import { Order, OrderStatus, Product, Turno } from '../types';
+import { AdminStats, Order, OrderStatus, Product, ProductCategory, Turno } from '../types';
 import { formatYMDToBR, formatDateToYMD } from '../utils/businessRules';
 import { DEFAULT_CUSTOMIZATION_OPTIONS } from '../data/mockData';
 
@@ -29,12 +30,14 @@ export type AdminTab = 'agenda' | 'cardapio' | 'relatorios';
 interface AdminDashboardProps {
   orders: Order[];
   products: Product[];
+  stats?: AdminStats | null;
+  databaseEngine?: 'sqlite' | 'postgresql';
   initialTab?: AdminTab;
-  onUpdateOrderStatus: (orderId: string, newStatus: OrderStatus) => void;
-  onDeleteOrder: (orderId: string) => void;
-  onAddProduct: (product: Product) => void;
-  onUpdateProduct: (product: Product) => void;
-  onDeleteProduct: (productId: string) => void;
+  onUpdateOrderStatus: (orderId: string, newStatus: OrderStatus) => Promise<void> | void;
+  onDeleteOrder: (orderId: string) => Promise<void> | void;
+  onAddProduct: (product: Omit<Product, 'id'>) => Promise<void> | void;
+  onUpdateProduct: (product: Product) => Promise<void> | void;
+  onDeleteProduct: (productId: string) => Promise<void> | void;
   onExitAdmin: () => void;
   onLogoutAdmin: () => void;
 }
@@ -42,6 +45,8 @@ interface AdminDashboardProps {
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   orders,
   products,
+  stats,
+  databaseEngine = 'sqlite',
   initialTab = 'agenda',
   onUpdateOrderStatus,
   onDeleteOrder,
@@ -79,7 +84,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
   const [prodNome, setProdNome] = useState('');
-  const [prodCategoria, setProdCategoria] = useState<'Bolos de Festa' | 'Doces Finos' | 'Tortas'>('Bolos de Festa');
+  const [prodCategoria, setProdCategoria] = useState<ProductCategory>('Bolos de Festa');
   const [prodPreco, setProdPreco] = useState('90');
   const [prodDescricao, setProdDescricao] = useState('');
   const [prodImagem, setProdImagem] = useState('');
@@ -103,8 +108,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return pedidosAtivosDoDia.reduce((acc, o) => acc + o.valorTotal, 0);
   }, [pedidosAtivosDoDia]);
 
-  // Métricas gerais para a aba Relatórios
+  // Métricas gerais para a aba Relatórios (usa stats do servidor quando disponível)
   const reportStats = useMemo(() => {
+    if (stats) return stats;
+
     const ativos = orders.filter((o) => o.status !== 'Cancelado');
     const faturamentoTotal = ativos.reduce((acc, o) => acc + o.valorTotal, 0);
     const ticketMedio = ativos.length > 0 ? faturamentoTotal / ativos.length : 0;
@@ -134,8 +141,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       ticketMedio,
       porStatus,
       rankingProdutos,
+      databaseEngine,
     };
-  }, [orders]);
+  }, [orders, stats, databaseEngine]);
 
   const handleDayShift = (deltaDays: number) => {
     const [y, m, d] = selectedDate.split('-').map(Number);
@@ -166,7 +174,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setIsProductFormOpen(true);
   };
 
-  const handleSaveProduct = (e: React.FormEvent) => {
+  const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsedPrice = parseFloat(prodPreco.replace(',', '.')) || 0;
     if (!prodNome.trim() || parsedPrice <= 0) return;
@@ -186,7 +194,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         };
 
     if (editingProduct) {
-      onUpdateProduct({
+      await onUpdateProduct({
         ...editingProduct,
         nome: prodNome.trim(),
         categoria: prodCategoria,
@@ -197,8 +205,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         ...customFields,
       });
     } else {
-      onAddProduct({
-        id: `prod-${Date.now()}`,
+      await onAddProduct({
         nome: prodNome.trim(),
         categoria: prodCategoria,
         precoBase: parsedPrice,
@@ -236,8 +243,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       <div className="bg-[#231A16] text-[#FAF7F2] pt-7 pb-10 px-4 sm:px-6 lg:px-8 border-b border-[#362A24] shadow-sm">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#3D2C24] text-[#E6B17E] text-[11px] font-bold uppercase tracking-wider mb-2 border border-[#523C32]">
-              Painel de Gestão da Confeitaria
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#3D2C24] text-[#E6B17E] text-[11px] font-bold uppercase tracking-wider border border-[#523C32]">
+                Painel de Gestão da Confeitaria
+              </div>
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/80 text-emerald-300 text-[11px] font-semibold border border-emerald-800/70">
+                <Database className="w-3 h-3" />
+                <span>{databaseEngine === 'postgresql' ? 'PostgreSQL Conectado' : 'Banco SQLite Ativo'}</span>
+              </div>
             </div>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
               {activeTab === 'agenda' && 'Agenda Diária de Produção'}
@@ -703,12 +716,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <label className="text-xs font-semibold text-[#2C221E] block mb-1">Categoria *</label>
                   <select
                     value={prodCategoria}
-                    onChange={(e) => setProdCategoria(e.target.value as 'Bolos de Festa' | 'Doces Finos' | 'Tortas')}
+                    onChange={(e) => setProdCategoria(e.target.value as ProductCategory)}
                     className="w-full p-2.5 rounded-xl border border-[#EADFCF] bg-[#FAF7F2] text-xs outline-hidden focus:border-[#A8532B]"
                   >
                     <option value="Bolos de Festa">Bolos de Festa</option>
                     <option value="Doces Finos">Doces Finos</option>
                     <option value="Tortas">Tortas</option>
+                    <option value="Kits Festa">Kits Festa</option>
                   </select>
                 </div>
                 <div>

@@ -2,32 +2,40 @@ import React, { useState } from 'react';
 import { X, Search, AlertCircle } from 'lucide-react';
 import { Order, OrderStatus } from '../types';
 import { formatYMDToBR } from '../utils/businessRules';
+import { api } from '../services/api';
 
 interface SearchProtocolModalProps {
   isOpen: boolean;
   onClose: () => void;
-  orders: Order[];
 }
 
-export const SearchProtocolModal: React.FC<SearchProtocolModalProps> = ({
-  isOpen,
-  onClose,
-  orders,
-}) => {
+export const SearchProtocolModal: React.FC<SearchProtocolModalProps> = ({ isOpen, onClose }) => {
   const [protocolo, setProtocolo] = useState('');
   const [resultado, setResultado] = useState<Order | null>(null);
   const [buscou, setBuscou] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [erroBusca, setErroBusca] = useState('');
 
   if (!isOpen) return null;
 
-  const handleSearch = (e: React.FormEvent) => {
+  const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    const query = protocolo.trim().toUpperCase();
-    const found = orders.find(
-      (o) => o.id.toUpperCase() === query || o.id.replace('#', '').toUpperCase() === query
-    );
-    setResultado(found || null);
-    setBuscou(true);
+    const query = protocolo.trim();
+    if (!query) return;
+
+    setLoading(true);
+    setErroBusca('');
+    setResultado(null);
+
+    try {
+      const order = await api.getOrderByProtocol(query);
+      setResultado(order);
+    } catch (err) {
+      setErroBusca(err instanceof Error ? err.message : 'Nenhuma encomenda encontrada com este protocolo.');
+    } finally {
+      setBuscou(true);
+      setLoading(false);
+    }
   };
 
   const getStatusBadge = (status: OrderStatus) => {
@@ -74,9 +82,10 @@ export const SearchProtocolModal: React.FC<SearchProtocolModalProps> = ({
           />
           <button
             type="submit"
-            className="px-4 py-2.5 bg-[#A8532B] hover:bg-[#8F431E] text-white font-bold text-xs rounded-xl shadow-xs transition-colors"
+            disabled={loading}
+            className="px-4 py-2.5 bg-[#A8532B] hover:bg-[#8F431E] disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs transition-colors"
           >
-            Buscar
+            {loading ? 'Buscando...' : 'Buscar'}
           </button>
         </form>
 
@@ -119,7 +128,7 @@ export const SearchProtocolModal: React.FC<SearchProtocolModalProps> = ({
             ) : (
               <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2 text-xs text-rose-800">
                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                <span>Nenhuma encomenda encontrada com este protocolo.</span>
+                <span>{erroBusca || 'Nenhuma encomenda encontrada com este protocolo.'}</span>
               </div>
             )}
           </div>

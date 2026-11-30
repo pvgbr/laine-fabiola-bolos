@@ -2,7 +2,13 @@
 node_modules/
 confeitaria-mvp/node_modules/
 confeitaria-mvp/dist/
+confeitaria-mvp/dist-server/
 dist/
+dist-server/
+
+# Banco local SQLite (gerado automaticamente em execução)
+confeitaria-mvp/data/*.db*
+data/*.db*
 
 # Arquivos compactados e temporários
 *.zip

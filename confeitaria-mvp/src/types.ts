@@ -1,4 +1,6 @@
-export type Category = 'Todos' | 'Bolos de Festa' | 'Doces Finos' | 'Tortas';
+export type ProductCategory = 'Bolos de Festa' | 'Doces Finos' | 'Tortas' | 'Kits Festa';
+
+export type Category = 'Todos' | ProductCategory;
 
 export type Turno = 'Manhã (09h às 12h)' | 'Tarde (14h às 18h)';
 
@@ -12,11 +14,12 @@ export interface CustomizationOption {
 export interface Product {
   id: string;
   nome: string;
-  categoria: 'Bolos de Festa' | 'Doces Finos' | 'Tortas';
+  categoria: ProductCategory;
   descricao: string;
   precoBase: number;
   imagem: string;
   personalizavel: boolean;
+  destaque?: boolean;
   massas?: CustomizationOption[];
   recheios?: CustomizationOption[];
   coberturas?: CustomizationOption[];
@@ -61,6 +64,7 @@ export interface Order {
 }
 
 export interface UserSession {
+  id?: string;
   nome: string;
   email: string;
   telefone: string;
@@ -82,4 +86,14 @@ export interface ToastMessage {
   id: string;
   tipo: 'sucesso' | 'erro' | 'info';
   texto: string;
+}
+
+export interface AdminStats {
+  totalPedidos: number;
+  pedidosAtivos: number;
+  faturamentoTotal: number;
+  ticketMedio: number;
+  porStatus: { status: OrderStatus; count: number }[];
+  rankingProdutos: { nome: string; qtd: number; receita: number }[];
+  databaseEngine: 'sqlite' | 'postgresql';
 }

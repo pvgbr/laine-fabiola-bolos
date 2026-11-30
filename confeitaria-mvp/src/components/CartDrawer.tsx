@@ -7,6 +7,7 @@ import {
   formatYMDToBR,
   verificarDisponibilidadeData,
 } from '../utils/businessRules';
+import { api } from '../services/api';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -20,7 +21,7 @@ interface CartDrawerProps {
     turno: Turno;
     cliente: CustomerData;
     consentimentoLGPD: boolean;
-  }) => void;
+  }) => Promise<void>;
   initialCustomerData?: CustomerData;
 }
 
@@ -52,6 +53,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [endereco, setEndereco] = useState(initialCustomerData?.endereco || '');
   const [consentimentoLGPD, setConsentimentoLGPD] = useState<boolean>(false);
   const [erroFormulario, setErroFormulario] = useState<string>('');
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [serverAvailability, setServerAvailability] = useState<{
+    disponivel: boolean;
+    pedidosAtivos: number;
+    limiteMaximo: number;
+    motivo?: string;
+  } | null>(null);
 
   useEffect(() => {
     if (isOpen && initialCustomerData) {
@@ -68,9 +76,25 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     }
   }, [dataMinimaValida, dataEntrega]);
 
+  useEffect(() => {
+    if (!isOpen || !dataEntrega) return;
+    let active = true;
+    api
+      .checkAvailability(dataEntrega)
+      .then((res) => {
+        if (active) setServerAvailability(res);
+      })
+      .catch(() => {
+        if (active) setServerAvailability(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, dataEntrega, orders.length]);
+
   const validacaoData = useMemo(() => {
-    return verificarDisponibilidadeData(dataEntrega, orders);
-  }, [dataEntrega, orders]);
+    return serverAvailability || verificarDisponibilidadeData(dataEntrega, orders);
+  }, [serverAvailability, dataEntrega, orders]);
 
   const valorTotal = useMemo(() => {
     return items.reduce((acc, item) => acc + item.precoUnitario * item.quantidade, 0);
@@ -78,7 +102,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErroFormulario('');
 
@@ -107,18 +131,25 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       return;
     }
 
-    onConfirmOrder({
-      dataEntrega,
-      turno,
-      cliente: {
-        nome: nome.trim(),
-        telefone: telefone.trim(),
-        email: email.trim(),
-        endereco: retiradaNaLoja ? 'Retirada no Ateliê (Rua Cel. Rennó, 142 - Centro)' : endereco.trim(),
-        retiradaNaLoja,
-      },
-      consentimentoLGPD,
-    });
+    setSubmitting(true);
+    try {
+      await onConfirmOrder({
+        dataEntrega,
+        turno,
+        cliente: {
+          nome: nome.trim(),
+          telefone: telefone.trim(),
+          email: email.trim(),
+          endereco: retiradaNaLoja ? 'Retirada no Ateliê (Rua Cel. Rennó, 142 - Centro)' : endereco.trim(),
+          retiradaNaLoja,
+        },
+        consentimentoLGPD,
+      });
+    } catch (err) {
+      setErroFormulario(err instanceof Error ? err.message : 'Não foi possível confirmar a encomenda.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -461,10 +492,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <button
               type="button"
               onClick={handleSubmit}
-              disabled={items.length === 0 || !validacaoData.disponivel}
+              disabled={items.length === 0 || !validacaoData.disponivel || submitting}
               className="flex-2 py-2.5 bg-[#A8532B] hover:bg-[#8F431E] disabled:opacity-40 text-white text-xs font-bold rounded-xl shadow-xs transition-colors flex items-center justify-center gap-1.5"
             >
-              <span>Confirmar Encomenda</span>
+              <span>{submitting ? 'Registrando...' : 'Confirmar Encomenda'}</span>
             </button>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, ShoppingBag, SlidersHorizontal } from 'lucide-react';
+import { Sparkles, ShoppingBag, SlidersHorizontal, Star } from 'lucide-react';
 import { Product } from '../types';
 
 interface ProductCardProps {
@@ -7,6 +7,9 @@ interface ProductCardProps {
   onOpenCustomizer: (product: Product) => void;
   onQuickAdd: (product: Product) => void;
 }
+
+const FALLBACK_IMAGE =
+  'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=800&q=80';
 
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
@@ -20,12 +23,27 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <img
           src={product.imagem}
           alt={product.nome}
+          onError={(e) => {
+            const target = e.currentTarget;
+            if (target.src !== FALLBACK_IMAGE) {
+              target.src = FALLBACK_IMAGE;
+            }
+          }}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           loading="lazy"
         />
-        <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-xs px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#6E5D53] border border-[#EADFCF] shadow-xs">
-          {product.categoria}
+        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+          <span className="bg-white/95 backdrop-blur-xs px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#6E5D53] border border-[#EADFCF] shadow-xs">
+            {product.categoria}
+          </span>
+          {product.destaque && (
+            <span className="bg-amber-100/95 text-amber-900 px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 border border-amber-200 shadow-xs">
+              <Star className="w-3 h-3 fill-amber-500 text-amber-600" />
+              <span>Mais Pedido</span>
+            </span>
+          )}
         </div>
+
         {product.personalizavel && (
           <div className="absolute top-3 right-3 bg-[#A8532B] text-white px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 shadow-xs">
             <Sparkles className="w-3 h-3" />

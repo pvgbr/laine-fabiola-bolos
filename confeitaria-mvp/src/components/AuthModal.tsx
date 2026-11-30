@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { X, Lock, Mail, User, Phone, MapPin, ShieldCheck, AlertCircle, Sparkles } from 'lucide-react';
-import { RegisteredAccount, UserSession } from '../types';
-import { autenticarAdmin, validarDadosCadastro } from '../utils/businessRules';
+import { UserSession } from '../types';
+import { validarDadosCadastro } from '../utils/businessRules';
+import { api } from '../services/api';
 
 export type AuthModalMode = 'login' | 'register' | 'admin';
 
@@ -9,19 +10,15 @@ interface AuthModalProps {
   isOpen: boolean;
   initialMode?: AuthModalMode;
   onClose: () => void;
-  accounts: RegisteredAccount[];
-  onLoginSuccess: (user: UserSession) => void;
-  onRegisterAccount: (account: RegisteredAccount) => void;
-  onAdminLoginSuccess: () => void;
+  onLoginSuccess: (user: UserSession, token: string) => void;
+  onAdminLoginSuccess: (adminToken: string) => void;
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({
   isOpen,
   initialMode = 'login',
   onClose,
-  accounts,
   onLoginSuccess,
-  onRegisterAccount,
   onAdminLoginSuccess,
 }) => {
   const [mode, setMode] = useState<AuthModalMode>(initialMode);
@@ -31,6 +28,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [telefone, setTelefone] = useState('');
   const [endereco, setEndereco] = useState('');
   const [erro, setErro] = useState('');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -45,32 +43,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSubmitLogin = (e: React.FormEvent) => {
+  const handleSubmitLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErro('');
-
-    const normalized = email.trim().toLowerCase();
-    const found = accounts.find(
-      (acc) => acc.role === 'cliente' && acc.email.toLowerCase() === normalized && acc.senha === senha
-    );
-
-    if (!found) {
-      setErro('E-mail ou senha incorretos. Confira os dados ou entre com a conta de demonstração.');
-      return;
+    setLoading(true);
+    try {
+      const res = await api.login({ email, senha, expectedRole: 'cliente' });
+      onLoginSuccess(res.user, res.token);
+      onClose();
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : 'E-mail ou senha incorretos.');
+    } finally {
+      setLoading(false);
     }
-
-    onLoginSuccess({
-      nome: found.nome,
-      email: found.email,
-      telefone: found.telefone,
-      endereco: found.endereco,
-      role: 'cliente',
-      autenticado: true,
-    });
-    onClose();
   };
 
-  const handleSubmitRegister = (e: React.FormEvent) => {
+  const handleSubmitRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setErro('');
 
@@ -80,64 +68,67 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       return;
     }
 
-    const normalized = email.trim().toLowerCase();
-    if (accounts.some((acc) => acc.email.toLowerCase() === normalized)) {
-      setErro('Já existe uma conta cadastrada com este e-mail.');
-      return;
+    setLoading(true);
+    try {
+      const res = await api.register({ nome, email, telefone, endereco, senha });
+      onLoginSuccess(res.user, res.token);
+      onClose();
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : 'Erro ao realizar cadastro.');
+    } finally {
+      setLoading(false);
     }
-
-    const newAccount: RegisteredAccount = {
-      nome: nome.trim(),
-      telefone: telefone.trim(),
-      email: email.trim(),
-      endereco: endereco.trim() || 'Itajubá - MG',
-      senha,
-      role: 'cliente',
-    };
-
-    onRegisterAccount(newAccount);
-    onLoginSuccess({
-      nome: newAccount.nome,
-      email: newAccount.email,
-      telefone: newAccount.telefone,
-      endereco: newAccount.endereco,
-      role: 'cliente',
-      autenticado: true,
-    });
-    onClose();
   };
 
-  const handleSubmitAdmin = (e: React.FormEvent) => {
+  const handleSubmitAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErro('');
-
-    if (!autenticarAdmin(email, senha)) {
-      setErro('Credenciais administrativas inválidas.');
-      return;
-    }
-
-    onAdminLoginSuccess();
-    onClose();
-  };
-
-  const handleDemoClient = () => {
-    const demo = accounts.find((a) => a.role === 'cliente') || accounts[0];
-    if (demo) {
-      onLoginSuccess({
-        nome: demo.nome,
-        email: demo.email,
-        telefone: demo.telefone,
-        endereco: demo.endereco,
-        role: 'cliente',
-        autenticado: true,
-      });
+    setLoading(true);
+    try {
+      const res = await api.login({ email, senha, expectedRole: 'admin' });
+      onAdminLoginSuccess(res.token);
       onClose();
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : 'Credenciais administrativas inválidas.');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleDemoAdmin = () => {
-    onAdminLoginSuccess();
-    onClose();
+  const handleDemoClient = async () => {
+    setErro('');
+    setLoading(true);
+    try {
+      const res = await api.login({
+        email: 'paulo.vinicius@unifei.edu.br',
+        senha: '123456',
+        expectedRole: 'cliente',
+      });
+      onLoginSuccess(res.user, res.token);
+      onClose();
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : 'Falha ao entrar com conta demo.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDemoAdmin = async () => {
+    setErro('');
+    setLoading(true);
+    try {
+      const res = await api.login({
+        email: 'admin@laineefabiola.com.br',
+        senha: 'confeitaria2026',
+        expectedRole: 'admin',
+      });
+      onAdminLoginSuccess(res.token);
+      onClose();
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : 'Falha ao entrar como confeiteira.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -243,14 +234,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               <button
                 type="submit"
-                className="w-full py-2.5 bg-[#A8532B] hover:bg-[#8F431E] text-white font-bold text-xs rounded-xl shadow-xs transition-colors"
+                disabled={loading}
+                className="w-full py-2.5 bg-[#A8532B] hover:bg-[#8F431E] disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs transition-colors"
               >
-                Entrar no Sistema
+                {loading ? 'Validando...' : 'Entrar no Sistema'}
               </button>
 
               <div className="pt-2 border-t border-[#EADFCF] text-center">
                 <button
                   type="button"
+                  disabled={loading}
                   onClick={handleDemoClient}
                   className="text-xs font-semibold text-[#A8532B] hover:underline inline-flex items-center gap-1"
                 >
@@ -339,9 +332,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               <button
                 type="submit"
-                className="w-full py-2.5 bg-[#A8532B] hover:bg-[#8F431E] text-white font-bold text-xs rounded-xl shadow-xs transition-colors mt-1"
+                disabled={loading}
+                className="w-full py-2.5 bg-[#A8532B] hover:bg-[#8F431E] disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs transition-colors mt-1"
               >
-                Cadastrar e Entrar
+                {loading ? 'Salvando conta...' : 'Cadastrar e Entrar'}
               </button>
             </form>
           )}
@@ -384,14 +378,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               <button
                 type="submit"
-                className="w-full py-2.5 bg-[#2C221E] hover:bg-[#3D302A] text-white font-bold text-xs rounded-xl shadow-xs transition-colors"
+                disabled={loading}
+                className="w-full py-2.5 bg-[#2C221E] hover:bg-[#3D302A] disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs transition-colors"
               >
-                Acessar Painel de Produção
+                {loading ? 'Autenticando...' : 'Acessar Painel de Produção'}
               </button>
 
               <div className="pt-2 border-t border-[#EADFCF] text-center">
                 <button
                   type="button"
+                  disabled={loading}
                   onClick={handleDemoAdmin}
                   className="text-xs font-semibold text-[#A8532B] hover:underline inline-flex items-center gap-1"
                 >

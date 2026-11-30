@@ -7,7 +7,7 @@ interface UserProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
   user: UserSession;
-  onUpdateUser: (updatedUser: UserSession) => void;
+  onUpdateUser: (updatedUser: UserSession) => Promise<void> | void;
   onLogout: () => void;
   userOrders: Order[];
 }
@@ -38,9 +38,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    onUpdateUser({
+    await onUpdateUser({
       ...user,
       nome: nome.trim(),
       email: email.trim(),

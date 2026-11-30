@@ -1,37 +1,34 @@
-# Sistema de Encomendas – Confeitaria Artesanal "Laine & Fabíola Bolos"
+# Sistema Full-Stack de Encomendas – Confeitaria "Laine & Fabíola Bolos"
 
 **Autor:** Paulo Vinícius Garcia Barbosa Rodrigues  
 **Disciplina:** ECOT11A – Laboratório de Engenharia de Software I (UNIFEI)
 
-## Acesso Online (Deploy)
+## Acesso Online e Repositório
 
-* **Site em Produção (Render):** `[INSERIR_LINK_DO_RENDER_AQUI]`
+* **Aplicação Online (Render):** `[INSERIR_LINK_DO_RENDER_AQUI]`
+* **Repositório Oficial (GitHub):** https://github.com/pvgbr/laine-fabiola-bolos
 
 ## Sobre o Projeto
 
-Sistema web completo desenvolvido para automatizar e organizar as encomendas da confeitaria artesanal **Laine & Fabíola Bolos** (Itajubá - MG).
+Sistema web **Full-Stack** (React + API REST Node.js/Express + Banco de Dados SQL) desenvolvido para organizar as encomendas da confeitaria artesanal **Laine & Fabíola Bolos** (Itajubá - MG).
 
 ### Principais Funcionalidades
-* **Para o Cliente:**
-  * Catálogo dividido por categorias (*Bolos de Festa*, *Doces Finos* e *Tortas*) com busca em tempo real.
-  * Personalizador de bolos (tamanho, massa, recheio, cobertura e observações) com atualização instantânea do preço.
-  * Agendamento inteligente com regra automática de **3 dias úteis de antecedência** e **limite máximo de 5 encomendas por dia**.
-  * Confirmação com número de protocolo e envio da mensagem formatada direto para o **WhatsApp**.
-  * Criação de conta, login, edição de perfil e acompanhamento de pedidos por protocolo.
-* **Para a Confeiteira (Área Administrativa):**
-  * Agenda diária de produção organizada por data e turno, com fichas de preparo da receita e troca de status em 1 clique.
-  * Gestão completa do cardápio (adicionar, editar e excluir produtos).
-  * Aba de relatórios com faturamento acumulado, ticket médio, distribuição por status e ranking de itens mais pedidos.
+* **Catálogo Profissional (16 produtos em 4 categorias):** *Bolos de Festa*, *Doces Finos*, *Tortas* e *Kits Festa*, com busca em tempo real e ordenação (Mais Pedidos, Menor/Maior Preço e A–Z).
+* **Personalizador de Bolos:** Escolha de tamanho, massa, recheio, cobertura e observações com recálculo instantâneo de preço.
+* **Regras de Negócio Validadas no Servidor:** Antecedência mínima de **3 dias úteis**, bloqueio de domingos e **limite máximo de 5 encomendas/dia** verificado direto no banco SQL.
+* **Autenticação Segura:** Cadastro e login de clientes e área administrativa protegida, usando senhas com hash `scrypt` + salt e tokens JWT assinados com HMAC-SHA256.
+* **Banco de Dados Relacional Dual-Engine:** 4 tabelas normalizadas (`users`, `products`, `orders`, `order_items`) com **SQLite nativo** (`node:sqlite`) por padrão e suporte automático a **PostgreSQL** via `DATABASE_URL`.
+* **Painel da Confeiteira:** Agenda diária com fichas técnicas das receitas, troca rápida de status, CRUD completo do cardápio e relatórios de faturamento/vendas.
+* **Integração com WhatsApp:** Geração de protocolo exclusivo (`#LF-2026-XXXX`) e link pronto com o resumo completo da encomenda.
 
 ## Credenciais de Demonstração
 
-Para testar rapidamente sem precisar criar uma conta do zero:
-* **Cliente Demo:** `paulo.vinicius@unifei.edu.br` | Senha: `123456` *(ou use o botão de entrada em 1 clique no modal de login)*
-* **Área da Confeiteira:** `admin@laineefabiola.com.br` | Senha: `confeitaria2026` *(ou use o botão de acesso rápido)*
+* **Cliente Demo:** `paulo.vinicius@unifei.edu.br` | Senha: `123456` *(ou botão de 1 clique no modal de login)*
+* **Área da Confeiteira:** `admin@laineefabiola.com.br` | Senha: `confeitaria2026` *(ou botão de acesso rápido)*
 
 ## Como Executar Localmente
 
-Certifique-se de ter o **Node.js** instalado (versão 18 ou superior).
+Certifique-se de ter o **Node.js 22.5 ou superior** instalado (necessário para o módulo nativo `node:sqlite`).
 
 1. Acesse a pasta da aplicação:
 ```bash
@@ -43,25 +40,39 @@ cd confeitaria-mvp
 npm install
 ```
 
-3. Execute o servidor de desenvolvimento:
+3. Inicie o sistema completo (API REST + Banco SQLite + Front-end):
 ```bash
 npm run dev
 ```
 
-4. Abra no navegador o link exibido no terminal (geralmente `http://localhost:5173/`).
+4. Acesse no navegador:
+* **Aplicação Web:** http://localhost:5173/
+* **API Health Check:** http://localhost:3001/api/health
 
-## Testes Automatizados e Build
+## Testes Automatizados e Build de Produção
 
 Dentro da pasta `confeitaria-mvp`:
 
 ```bash
-# Executar os 17 testes automatizados (Vitest)
+# Rodar os 24 testes automatizados (17 unitários + 7 de integração API/SQL)
 npm test
 
-# Gerar a versão otimizada de produção
+# Compilar front-end (dist/) e servidor (dist-server/)
 npm run build
+
+# Rodar servidor de produção unificado (porta 3001)
+npm start
 ```
+
+## Principais Endpoints da API REST
+
+* `GET /api/health` – Status da API, engine do banco ativo e contadores
+* `POST /api/auth/register` / `POST /api/auth/login` – Autenticação com hash `scrypt` e JWT
+* `GET /api/products` / `POST|PUT|DELETE /api/products` – Consulta e CRUD do cardápio
+* `GET /api/orders/availability?date=YYYY-MM-DD` – Disponibilidade e vagas diárias no SQL
+* `POST /api/orders` / `GET /api/orders/protocol/:id` – Criação e consulta por protocolo
+* `GET /api/orders` / `PATCH /api/orders/:id/status` / `GET /api/stats` – Painel e relatórios admin
 
 ## Tecnologias Utilizadas
 
-React 19 • TypeScript • Vite 8 • Tailwind CSS v4 • Lucide React • Vitest • Render (Static Site)
+React 19 • TypeScript • Vite 8 • Tailwind CSS v4 • Node.js 24 • Express 5 • SQLite (`node:sqlite`) / PostgreSQL (`pg`) • Vitest & Supertest • Render
