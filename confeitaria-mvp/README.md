@@ -5,7 +5,7 @@
 
 ## Acesso Online e Repositório
 
-* **Aplicação Online (Render):** `[INSERIR_LINK_DO_RENDER_AQUI]`
+* **Aplicação Online (Render):** https://laine-fabiola-bolos.onrender.com/
 * **Repositório Oficial (GitHub):** https://github.com/pvgbr/laine-fabiola-bolos
 
 ## Sobre o Projeto
