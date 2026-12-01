@@ -79,7 +79,14 @@ function mapProductRow(row: DbProductRow) {
     imagem: row.imagem,
     personalizavel,
     destaque: Boolean(Number(row.destaque)),
-    ...(personalizavel ? opcoes : {}),
+    ...(personalizavel
+      ? {
+          massas: opcoes.massas?.length ? opcoes.massas : DEFAULT_CUSTOM_OPTIONS.massas,
+          recheios: opcoes.recheios?.length ? opcoes.recheios : DEFAULT_CUSTOM_OPTIONS.recheios,
+          coberturas: opcoes.coberturas?.length ? opcoes.coberturas : DEFAULT_CUSTOM_OPTIONS.coberturas,
+          tamanhos: opcoes.tamanhos?.length ? opcoes.tamanhos : DEFAULT_CUSTOM_OPTIONS.tamanhos,
+        }
+      : {}),
   };
 }
 

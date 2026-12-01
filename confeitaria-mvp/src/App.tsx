@@ -19,6 +19,8 @@ import {
   setClientToken,
   getAdminToken,
   setAdminToken,
+  getSavedUserSession,
+  saveUserSession,
 } from './services/api';
 import { Navbar } from './components/Navbar';
 import { ProductCard } from './components/ProductCard';
@@ -75,7 +77,7 @@ export const App: React.FC = () => {
   }, [cart]);
 
   // Autenticação
-  const [user, setUser] = useState<UserSession>(GUEST_USER);
+  const [user, setUser] = useState<UserSession>(() => getSavedUserSession() || GUEST_USER);
   const [clientToken, setClientTokenState] = useState<string | null>(() => getClientToken());
   const [adminToken, setAdminTokenState] = useState<string | null>(() => getAdminToken());
 
@@ -131,12 +133,13 @@ export const App: React.FC = () => {
         if (active) setIsLoadingProducts(false);
       }
 
-      // Restaura sessão de cliente se houver token válido
+      // Restaura sessão de cliente se houver token ou sessão salva
       const savedClient = getClientToken();
+      const savedSession = getSavedUserSession();
       if (savedClient) {
         try {
           const me = await api.getMe(savedClient);
-          const orders = await api.getMyOrders(savedClient);
+          const orders = await api.getMyOrders(savedClient, me.email);
           if (!active) return;
           setUser(me);
           setMyOrders(orders);
@@ -144,6 +147,9 @@ export const App: React.FC = () => {
           setClientToken(null);
           if (active) setClientTokenState(null);
         }
+      } else if (savedSession?.autenticado) {
+        const orders = await api.getMyOrders('', savedSession.email).catch(() => []);
+        if (active) setMyOrders(orders);
       }
 
       // Restaura sessão admin se houver token válido
@@ -352,11 +358,29 @@ export const App: React.FC = () => {
       clientToken
     );
 
+    const nextUser: UserSession = {
+      id: user.id,
+      nome: cliente.nome,
+      telefone: cliente.telefone,
+      email: cliente.email,
+      endereco: cliente.endereco,
+      role: 'cliente',
+      autenticado: true,
+    };
+    setUser(nextUser);
+    saveUserSession(nextUser);
+
     if (clientToken) {
-      const refreshedOrders = await api.getMyOrders(clientToken).catch(() => [newOrder, ...myOrders]);
-      setMyOrders(refreshedOrders);
+      const refreshedOrders = await api
+        .getMyOrders(clientToken, cliente.email)
+        .catch(() => [newOrder, ...myOrders]);
+      setMyOrders(
+        refreshedOrders.some((o) => o.id === newOrder.id)
+          ? refreshedOrders
+          : [newOrder, ...refreshedOrders]
+      );
     } else {
-      setMyOrders((prev) => [newOrder, ...prev]);
+      setMyOrders((prev) => [newOrder, ...prev.filter((o) => o.id !== newOrder.id)]);
     }
 
     if (adminToken) {
@@ -448,9 +472,38 @@ export const App: React.FC = () => {
   const handleLogoutClient = () => {
     setClientToken(null);
     setClientTokenState(null);
+    saveUserSession(null);
     setUser(GUEST_USER);
     setMyOrders([]);
     showToast('Você saiu da sua conta.', 'info');
+  };
+
+  const handleOpenCustomCake = () => {
+    const customCake =
+      products.find((p) => p.personalizavel && p.categoria === 'Bolos de Festa') ||
+      products.find((p) => p.personalizavel) ||
+      INITIAL_PRODUCTS[0];
+    setCustomizerProduct(customCake);
+  };
+
+  const handleOpenSearchOrders = async () => {
+    if (user.autenticado && (clientToken || user.email)) {
+      api
+        .getMyOrders(clientToken || '', user.email)
+        .then((orders) => {
+          setMyOrders((prev) => {
+            const map = new Map<string, Order>();
+            [...orders, ...prev].forEach((o) => {
+              if (o.cliente.email.toLowerCase() === user.email.toLowerCase()) {
+                map.set(o.id, o);
+              }
+            });
+            return Array.from(map.values());
+          });
+        })
+        .catch(() => {});
+    }
+    setIsSearchOpen(true);
   };
 
   const handleLogoutAdmin = () => {
@@ -489,7 +542,7 @@ export const App: React.FC = () => {
         isAdminView={isAdminView}
         isAdminAuthenticated={Boolean(adminToken)}
         onToggleAdminView={handleToggleAdminView}
-        onOpenSearchProtocol={() => setIsSearchOpen(true)}
+        onOpenSearchProtocol={handleOpenSearchOrders}
       />
 
       {/* Conteúdo Principal */}
@@ -537,7 +590,14 @@ export const App: React.FC = () => {
                         <ArrowDown className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={() => setIsSearchOpen(true)}
+                        onClick={handleOpenCustomCake}
+                        className="px-5 py-3 bg-[#2C221E] hover:bg-[#3D302A] text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm flex items-center gap-2 transition-colors"
+                      >
+                        <SlidersHorizontal className="w-4 h-4 text-[#E6B17E]" />
+                        <span>Bolo Sob Encomenda</span>
+                      </button>
+                      <button
+                        onClick={handleOpenSearchOrders}
                         className="px-5 py-3 bg-white hover:bg-[#F5ECE0] text-[#2C221E] border border-[#DFCBB5] text-xs sm:text-sm font-bold rounded-xl shadow-2xs flex items-center gap-2 transition-colors"
                       >
                         <Search className="w-4 h-4 text-[#A8532B]" />
@@ -580,7 +640,7 @@ export const App: React.FC = () => {
                           </p>
                         </div>
                         <button
-                          onClick={() => setCustomizerProduct(products[0] || INITIAL_PRODUCTS[0])}
+                          onClick={handleOpenCustomCake}
                           className="px-3 py-1.5 bg-[#A8532B] hover:bg-[#8F431E] text-white text-xs font-bold rounded-xl shrink-0 transition-colors"
                         >
                           Montar Bolo
@@ -774,6 +834,8 @@ export const App: React.FC = () => {
       {customizerProduct && (
         <CustomizerModal
           product={customizerProduct}
+          customizableProducts={products.length > 0 ? products : INITIAL_PRODUCTS}
+          onSelectProduct={(p) => setCustomizerProduct(p)}
           onClose={() => setCustomizerProduct(null)}
           onAddToCart={handleCustomAddToCart}
         />
@@ -841,6 +903,13 @@ export const App: React.FC = () => {
       <SearchProtocolModal
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
+        user={user}
+        userOrders={myOrders}
+        onOpenAuth={() => {
+          setIsSearchOpen(false);
+          setAuthMode('login');
+          setIsAuthOpen(true);
+        }}
       />
 
       <AuthModal

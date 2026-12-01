@@ -14,12 +14,28 @@ export function formatYMDToBR(ymd: string): string {
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
+function normalizeBaseDate(dataBase?: Date): Date {
+  if (dataBase) {
+    const d = new Date(dataBase);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }
+  // Garante o dia civil no fuso do Brasil (America/Sao_Paulo) mesmo em servidores UTC (Render)
+  const brStr = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  const [y, m, d] = brStr.split('-').map(Number);
+  return new Date(y, m - 1, d, 0, 0, 0, 0);
+}
+
 /**
  * Calcula a data mínima permitida considerando N dias úteis de antecedência
  */
-export function calcularDataMinimaAntecedencia(diasUteisNecessarios = 3, dataBase: Date = new Date()): Date {
-  const data = new Date(dataBase);
-  data.setHours(0, 0, 0, 0);
+export function calcularDataMinimaAntecedencia(diasUteisNecessarios = 3, dataBase?: Date): Date {
+  const data = normalizeBaseDate(dataBase);
 
   let diasUteisContados = 0;
   while (diasUteisContados < diasUteisNecessarios) {
@@ -43,7 +59,7 @@ export function calcularDataMinimaAntecedencia(diasUteisNecessarios = 3, dataBas
 export function validarRegraDataServidor(
   dataStr: string,
   pedidosAtivosNoDia: number,
-  dataBase: Date = new Date()
+  dataBase?: Date
 ): { disponivel: boolean; pedidosAtivos: number; limiteMaximo: number; motivo?: string; codigoHttp?: number } {
   if (!dataStr || !/^\d{4}-\d{2}-\d{2}$/.test(dataStr)) {
     return {

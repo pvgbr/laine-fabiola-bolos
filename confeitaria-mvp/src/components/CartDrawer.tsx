@@ -472,6 +472,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
         {/* Rodapé com Total e Confirmação */}
         <div className="p-5 border-t border-[#EADFCF] bg-white flex flex-col gap-3">
+          {erroFormulario && (
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2 text-rose-800 text-xs font-medium">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
+              <span>{erroFormulario}</span>
+            </div>
+          )}
+
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-[#8C6D58]">
               Valor Total Estimado:

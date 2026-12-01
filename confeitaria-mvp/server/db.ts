@@ -196,18 +196,20 @@ async function seedDatabaseIfEmpty(db: DatabaseAdapter): Promise<void> {
     );
   }
 
-  const productCountRow = await db.get<{ total: number | string }>('SELECT COUNT(*) AS total FROM products');
-  if (Number(productCountRow?.total || 0) === 0) {
-    for (const prod of SEED_PRODUCTS) {
-      const opcoesJson = prod.personalizavel
-        ? JSON.stringify({
-            massas: prod.massas,
-            recheios: prod.recheios,
-            coberturas: prod.coberturas,
-            tamanhos: prod.tamanhos,
-          })
-        : null;
+  // Sincroniza / faz upsert de todos os 16 produtos padrão a cada boot (mantém fotos e opções sempre atualizadas)
+  for (let i = 0; i < SEED_PRODUCTS.length; i++) {
+    const prod = SEED_PRODUCTS[i];
+    const opcoesJson = prod.personalizavel
+      ? JSON.stringify({
+          massas: prod.massas,
+          recheios: prod.recheios,
+          coberturas: prod.coberturas,
+          tamanhos: prod.tamanhos,
+        })
+      : null;
 
+    const existing = await db.get<{ id: string }>('SELECT id FROM products WHERE id = ?', [prod.id]);
+    if (!existing) {
       await db.run(
         `INSERT INTO products (id, nome, categoria, descricao, preco_base, imagem, personalizavel, destaque, opcoes_json, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -221,7 +223,24 @@ async function seedDatabaseIfEmpty(db: DatabaseAdapter): Promise<void> {
           prod.personalizavel ? 1 : 0,
           prod.destaque ? 1 : 0,
           opcoesJson,
-          now,
+          new Date(Date.now() + i * 1000).toISOString(),
+        ]
+      );
+    } else {
+      await db.run(
+        `UPDATE products
+         SET nome = ?, categoria = ?, descricao = ?, preco_base = ?, imagem = ?, personalizavel = ?, destaque = ?, opcoes_json = ?
+         WHERE id = ?`,
+        [
+          prod.nome,
+          prod.categoria,
+          prod.descricao,
+          prod.precoBase,
+          prod.imagem,
+          prod.personalizavel ? 1 : 0,
+          prod.destaque ? 1 : 0,
+          opcoesJson,
+          prod.id,
         ]
       );
     }

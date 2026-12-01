@@ -98,7 +98,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     categoria: 'Bolos de Festa',
     descricao: 'Bolo caseiro fofinho com centro generoso de calda trufada que escorre ao cortar.',
     precoBase: 75.0,
-    imagem: 'https://images.unsplash.com/photo-1606890737304-57a1ca8a5b62?auto=format&fit=crop&w=800&q=80',
+    imagem: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSoBn80dFTJkTZQOFK_QNIYYDIsrKu2ux2k1yJqBnqXaSVGESs2wZFdUIg&s=10',
     personalizavel: true,
     massas: [
       { nome: 'Chocolate Fofinho 50%', acrescimo: 0 },
@@ -147,9 +147,9 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     id: 'prod-9',
     nome: 'Bolo Pistache & Framboesa Gourmet',
     categoria: 'Bolos de Festa',
-    descricao: 'Receita autoral com pasta pura de pistache torrado, geleia artesanal de framboesa e ganache branca.',
+    descricao: 'Receita autoral com pasta pura de pistache torrado, framboesas frescas selecionadas e creme leve.',
     precoBase: 135.0,
-    imagem: 'https://images.unsplash.com/photo-1562440499-64c9a111f713?auto=format&fit=crop&w=800&q=80',
+    imagem: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=800&q=80',
     personalizavel: true,
     massas: [
       { nome: 'Massa Amanteigada de Baunilha', acrescimo: 0 },
@@ -161,7 +161,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     ],
     coberturas: [
       { nome: 'Ganache Branca & Pistache Triturado', acrescimo: 0 },
-      { nome: 'Chantininho Verde Pastel & Framboesas', acrescimo: 12 },
+      { nome: 'Chantininho & Framboesas Frescas', acrescimo: 12 },
     ],
     tamanhos: DEFAULT_CUSTOM_OPTIONS.tamanhos.slice(0, 3),
   },
@@ -188,20 +188,20 @@ export const SEED_PRODUCTS: SeedProduct[] = [
   },
   {
     id: 'prod-10',
-    nome: 'Caixa de Camafeus & Trufas Belgas (50 un.)',
+    nome: 'Caixa de Trufas & Bombons Belgas (50 un.)',
     categoria: 'Doces Finos',
-    descricao: 'Seleção fina para casamentos e bodas: 25 camafeus de nozes banhados no fondant e 25 trufas belgas.',
+    descricao: 'Seleção fina para eventos: 50 trufas e bombons artesanais banhados em chocolate belga meio amargo.',
     precoBase: 125.0,
-    imagem: 'https://images.unsplash.com/photo-1548907040-4baa42d10919?auto=format&fit=crop&w=800&q=80',
+    imagem: 'https://images.unsplash.com/photo-1549007994-cb92caebd54b?auto=format&fit=crop&w=800&q=80',
     personalizavel: false,
   },
   {
     id: 'prod-11',
-    nome: 'Bem-Casados Tradicionais (50 unidades)',
+    nome: 'Doces Finos & Macarons para Festas (50 un.)',
     categoria: 'Doces Finos',
-    descricao: 'Pão de ló leve recheado com doce de leite mineiro cozido lentamente e embalagem em papel crepom.',
+    descricao: 'Caixa com 50 unidades de macarons franceses e doces finos recheados com ganache de frutas e doce de leite.',
     precoBase: 145.0,
-    imagem: 'https://images.unsplash.com/photo-1558301211-0d8c8ddee6ec?auto=format&fit=crop&w=800&q=80',
+    imagem: 'https://images.unsplash.com/photo-1569864358642-9d1684040f43?auto=format&fit=crop&w=800&q=80',
     personalizavel: false,
   },
 
@@ -212,7 +212,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     categoria: 'Tortas',
     descricao: 'Creme holandês leve e aerado, biscoito calipso na borda, base crocante e cobertura espelhada de ganache.',
     precoBase: 95.0,
-    imagem: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=800&q=80',
+    imagem: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSaJyDv_0RlBBEduc3wy_UBcQ8_IzN8Cav-NYutE8j1USgBegkAhcyJJYI2&s=10',
     personalizavel: false,
   },
   {
@@ -227,11 +227,11 @@ export const SEED_PRODUCTS: SeedProduct[] = [
   },
   {
     id: 'prod-12',
-    nome: 'Banoffee Pie Artesanal',
+    nome: 'Torta Cremosa de Café & Cacau (Tiramisù)',
     categoria: 'Tortas',
-    descricao: 'Base amanteigada de biscoito, doce de leite cremoso, bananas frescas e chantilly fresco polvilhado com cacau.',
-    precoBase: 92.0,
-    imagem: 'https://images.unsplash.com/photo-1519915028121-7d3463d20b13?auto=format&fit=crop&w=800&q=80',
+    descricao: 'Camadas suaves de creme de mascarpone artesanal, biscoito embebido em café expresso e cacau puro polvilhado.',
+    precoBase: 98.0,
+    imagem: 'https://images.unsplash.com/photo-1571115177098-24ec42ed204d?auto=format&fit=crop&w=800&q=80',
     personalizavel: false,
   },
   {
@@ -240,7 +240,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     categoria: 'Tortas',
     descricao: 'Creme cítrico equilibrado feito com limão siciliano fresco e cobertura de merengue suíço maçaricado.',
     precoBase: 88.0,
-    imagem: 'https://images.unsplash.com/photo-1519869325930-281384150729?auto=format&fit=crop&w=800&q=80',
+    imagem: 'https://images.unsplash.com/photo-1519915028121-7d3463d20b13?auto=format&fit=crop&w=800&q=80',
     personalizavel: false,
   },
 
@@ -257,7 +257,10 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     massas: DEFAULT_CUSTOM_OPTIONS.massas,
     recheios: DEFAULT_CUSTOM_OPTIONS.recheios,
     coberturas: DEFAULT_CUSTOM_OPTIONS.coberturas.slice(0, 3),
-    tamanhos: [{ nome: 'Kit Padrão (1,5 kg + 30 doces)', fatias: '12 a 15 pessoas', acrescimo: 0 }],
+    tamanhos: [
+      { nome: 'Kit Intimista (Bolo 1,5 kg + 30 doces)', fatias: '12 a 15 pessoas', acrescimo: 0 },
+      { nome: 'Kit Intimista Plus (Bolo 2,0 kg + 50 doces)', fatias: '20 pessoas', acrescimo: 55 },
+    ],
   },
   {
     id: 'prod-15',
@@ -270,7 +273,10 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     massas: DEFAULT_CUSTOM_OPTIONS.massas,
     recheios: DEFAULT_CUSTOM_OPTIONS.recheios,
     coberturas: DEFAULT_CUSTOM_OPTIONS.coberturas,
-    tamanhos: [{ nome: 'Kit Família (2,5 kg + 50 doces + torta)', fatias: '25 pessoas', acrescimo: 0 }],
+    tamanhos: [
+      { nome: 'Kit Família (2,5 kg + 50 doces + torta)', fatias: '25 pessoas', acrescimo: 0 },
+      { nome: 'Kit Família Ampliado (3,0 kg + 80 doces + torta)', fatias: '32 pessoas', acrescimo: 75 },
+    ],
   },
   {
     id: 'prod-16',
@@ -278,12 +284,15 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     categoria: 'Kits Festa',
     descricao: 'Pacote completo para festas e aniversários: bolo grande personalizado + cento completo de brigadeiros gourmet.',
     precoBase: 390.0,
-    imagem: 'https://images.unsplash.com/photo-1557925923-cd4648e211a0?auto=format&fit=crop&w=800&q=80',
+    imagem: 'https://plus.unsplash.com/premium_photo-1681826507324-0b3c43928753?q=80&w=800&auto=format&fit=crop',
     personalizavel: true,
     massas: DEFAULT_CUSTOM_OPTIONS.massas,
     recheios: DEFAULT_CUSTOM_OPTIONS.recheios,
     coberturas: DEFAULT_CUSTOM_OPTIONS.coberturas,
-    tamanhos: [{ nome: 'Kit Mesa Completa (3,5 kg + 100 doces)', fatias: '35 a 40 pessoas', acrescimo: 0 }],
+    tamanhos: [
+      { nome: 'Kit Mesa Completa (3,5 kg + 100 doces)', fatias: '35 a 40 pessoas', acrescimo: 0 },
+      { nome: 'Kit Festa Imperial (5,0 kg + 150 doces)', fatias: '55 pessoas', acrescimo: 140 },
+    ],
   },
 ];
 
